@@ -2,16 +2,22 @@
 # ============================================================
 # Stage 1: Build dependencies
 # ============================================================
+
 FROM python:3.13-alpine AS build
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 
 COPY requirements.txt /build/requirements.txt
 
-RUN pip install --no-cache-dir --no-compile \
+RUN pip install \
+  --no-cache-dir \
+  --no-compile \
   --only-binary=:all: \
+  --require-hashes \
+  --no-deps \
   --target /opt/packages \
   -r /build/requirements.txt
+
 
 
 # ============================================================
