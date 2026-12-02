@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       # Locked versions with hashes, prebuilt wheels only: no setup script from a package runs here.
       # After changing requirements*.txt, regenerate with the command at the top of requirements-dev.lock.
       - run: "pip install --only-binary=:all: --require-hashes -r requirements-dev.lock"
