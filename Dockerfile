@@ -39,6 +39,7 @@ RUN apk upgrade --no-cache
 ARG ALPINE_EDGE=https://dl-cdn.alpinelinux.org/alpine/edge/main
 
 RUN apk add --no-cache --upgrade --repository="$ALPINE_EDGE" \
+  'busybox>=1.38.0-r9' \
   'libcrypto3>=3.5.9-r1' \
   'libssl3>=3.5.9-r1' \
   'musl>=1.2.6-r6' \
