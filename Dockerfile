@@ -35,21 +35,36 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Update installed Alpine packages
 RUN apk upgrade --no-cache
 
-# Security package updates
+# Security package updates. If a fixed version isn't available yet, the build stops here.
+#   sqlite  3.55.0-r1   CVE-2026-154739, CVE-2026-154740, CVE-2026-119586
+#   busybox 1.38.0-r13  CVE-2026-38755, CVE-2026-124747, CVE-2025-60876, CVE-2026-38753
+#   musl    1.2.6-r9    OVE-20261229-0001
+#   openssl 3.5.10-r0   CVE-2026-84785, CVE-2026-84786, CVE-2026-107494, CVE-2026-120666, CVE-2026-121482
 ARG ALPINE_EDGE=https://dl-cdn.alpinelinux.org/alpine/edge/main
 
 RUN apk add --no-cache --upgrade --repository="$ALPINE_EDGE" \
-  'libcrypto3>=3.5.9-r1' \
-  'libssl3>=3.5.9-r1' \
-  'musl>=1.2.6-r6' \
-  'musl-utils>=1.2.6-r6' \
-  'sqlite-libs>=3.54.1-r0' \
-  && apk list --installed | grep -E '\{(musl|openssl|sqlite)\}' \
-  && if apk list --installed | grep -E '\{(musl|openssl|sqlite)\}' \
-  | grep -E -- '-(1\.2\.6-r[0-5]|3\.5\.9-r0|3\.53\.[0-9]+-r[0-9]+) '; then \
-  echo "A package above still has a vulnerable version"; exit 1; \
-  fi \
-  && python -c "import ssl, sqlite3; print(ssl.OPENSSL_VERSION, '| SQLite', sqlite3.sqlite_version)"
+  'busybox>=1.38.0-r13' \
+  'libcrypto3>=3.5.10-r0' \
+  'libssl3>=3.5.10-r0' \
+  'musl>=1.2.6-r9' \
+  'musl-utils>=1.2.6-r9' \
+  'sqlite-libs>=3.55.0-r1'
+
+# Check every installed package built from these sources, including ones not named above, such as ssl_client.
+RUN set -eu; \
+  for rule in busybox=1.38.0-r13 musl=1.2.6-r9 openssl=3.5.10-r0 sqlite=3.55.0-r1; do \
+    source="${rule%%=*}"; minimum="${rule#*=}"; \
+    packages="$(apk list --installed 2>/dev/null | grep -F "{$source}" | cut -d' ' -f1)"; \
+    [ -n "$packages" ] || { echo "No installed package found for $source"; exit 1; }; \
+    for package in $packages; do \
+      version="$(echo "$package" | sed -E 's/^.*-([^-]+-r[0-9]+)$/\1/')"; \
+      case "$(apk version -t "$version" "$minimum")" in \
+        '>'|'=') echo "ok: $package" ;; \
+        *) echo "$package is older than the fixed version, $minimum"; exit 1 ;; \
+      esac; \
+    done; \
+  done; \
+  python -c "import ssl, sqlite3; print(ssl.OPENSSL_VERSION, '| SQLite', sqlite3.sqlite_version)"
 
 # Remove unnecessary Python packaging tools
 RUN python -m pip uninstall -y --quiet pip setuptools wheel || true
