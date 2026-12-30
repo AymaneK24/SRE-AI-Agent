@@ -28,7 +28,9 @@ jobs:
       - run: "pip install --only-binary=:all: --require-hashes -r requirements-dev.lock"
       - run: ruff check .
       - run: python -m mypy
-      - run: pip-audit -r requirements.txt
+      # Accepted for now: CVE-2026-137940 in Pillow has no fixed release yet. It's in ImageMath, which the app doesn't
+      # use (it only draws charts). Remove the exception once a Pillow release after 13.0.0 fixes it.
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - run: pytest
         env:
           RCC_TEST_DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql://rcc:rcc@127.0.0.1:5432/rcc_test' || '' }}
